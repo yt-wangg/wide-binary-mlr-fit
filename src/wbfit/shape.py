@@ -17,6 +17,9 @@ SMA_INDEX = -0.6       # dN/dln a ~ a^-0.6
 N_ORBITS = 4_000_000
 SEED = 20261009
 N_S, N_D = 24, 18
+# Constants of the paper (Sect. 3.4), fitted with this code on the (s, d) distribution of the earlier Gaia DR3
+# sample (15 036 pairs).  The DR4 fit keeps them; refitting on the DR4 sample changes C by about 2%.
+ADOPTED = dict(B=0.002678, uc=35.7309, C=3.5811)
 
 
 def _true_anomaly(e, M):

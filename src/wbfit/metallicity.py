@@ -23,18 +23,18 @@ STAGE1A_SEED = 20260906
 
 
 # ------------------------------------------------------------------------------------------------- Stage 1a
-def stage1a_data(table):
-    """Pairs with finite inputs, 3.5 <= M_G <= 13.5 for both stars (catalogue M_G) and no J-CaPS parameter at a
-    boundary; a random 75% (seed 20260906, drawn before the boundary cut) is used for the fit."""
+def stage1a_data(table, rows=None):
+    """Pairs of ``rows`` (the Stage-1 sample, sample.metallicity_sample) with finite inputs and 3.5 <= M_G <= 13.5
+    for both stars (catalogue M_G); a random 75% (seed 20260906) is used for the fit."""
     z = np.column_stack([np.asarray(table[f"feh_jcaps_{j}"], float) for j in (1, 2)])
     e = np.column_stack([np.asarray(table[f"jc_sigma_m_h_{j}"], float) for j in (1, 2)])
     g = np.column_stack([np.asarray(table[f"absg{j}"], float) for j in (1, 2)])
     valid = (np.all(np.isfinite(np.column_stack([g, z, e])), axis=1)
              & np.all((g >= 3.5) & (g <= 13.5) & (e > 0), axis=1))
-    rows0 = np.flatnonzero(valid)
-    train0 = np.random.default_rng(STAGE1A_SEED).random(len(rows0)) < 0.75
-    keep = (np.asarray(table["jc_at_bound_bits_1"])[rows0] == 0) & (np.asarray(table["jc_at_bound_bits_2"])[rows0] == 0)
-    rows, train = rows0[keep], train0[keep]
+    if rows is not None:
+        valid &= np.isin(np.arange(len(table)), rows)
+    rows = np.flatnonzero(valid)
+    train = np.random.default_rng(STAGE1A_SEED).random(len(rows)) < 0.75
 
     def basis(x):
         return np.column_stack([np.interp(x, BIAS_KNOTS, v) for v in np.eye(BIAS_KNOTS.size)])
@@ -78,14 +78,14 @@ def _difference_logpdf(nodes):
     return f
 
 
-def fit_stage1a(table) -> dict:
+def fit_stage1a(table, rows=None) -> dict:
     """Maximum-likelihood fit of (b_G knots, s_z, nu) on the training pairs (L-BFGS-B from four starts, refined with
     96 quadrature nodes and checked with 160)."""
     import jax
     jax.config.update("jax_enable_x64", True)
     import jax.numpy as jnp
 
-    data = stage1a_data(table)
+    data = stage1a_data(table, rows)
     tr = data["train"]
     args_tr = tuple(jnp.asarray(data[k][tr]) for k in ("d", "X", "e"))
     args_all = tuple(jnp.asarray(data[k]) for k in ("d", "X", "e"))

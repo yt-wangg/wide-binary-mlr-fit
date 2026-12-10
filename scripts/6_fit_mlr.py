@@ -1,6 +1,6 @@
 """Dynamical fit of the MLR.  Output: results/mlr_posterior.npz (posterior draws of all parameters and the spline
 coefficients theta) and results/mlr_grid.csv (16/50/84% of the mass on a grid of M_G and Z).
-NUTS, 4 chains x (1000 + 7000) iterations; GPU required in practice (several hours).
+NUTS, 4 chains x (1000 + 1000) iterations; GPU required in practice (several hours).
 Usage: python scripts/6_fit_mlr.py [--samples N] [--warmup N] [--chains N]"""
 import argparse
 import json
@@ -12,7 +12,7 @@ from wbfit import dynamics, metallicity, mlr, parsec, sample, shape
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--warmup", type=int, default=1000)
-ap.add_argument("--samples", type=int, default=7000)
+ap.add_argument("--samples", type=int, default=1000)
 ap.add_argument("--chains", type=int, default=4)
 args = ap.parse_args()
 
@@ -21,17 +21,18 @@ p = sample.mlr_sample(sample.read_table(), post["rows"])
 good = shape.GoodShape(**json.loads((RESULTS / "good_shape.json").read_text())["adopted"])
 lookup = np.load(RESULTS / "good_lookup.npz")
 tmpl = np.load(RESULTS / "outlier_templates.npz")
-if not (np.array_equal(lookup["rows"], p["rows"]) and np.array_equal(tmpl["pair_rows"], p["rows"])):
+if not (np.array_equal(lookup["rows"], p["rows"]) and np.array_equal(tmpl["pair_rows"], post["rows"])):
     raise SystemExit("The lookup or the templates belong to another sample; rerun steps 4 and 5.")
+pair_density, pair_fraction = tmpl["pair_density"][p["pos"]], tmpl["pair_fraction"][p["pos"]]
 print(f"MLR sample: {p['rows'].size} pairs")
 
 print("selection and outlier tables ...", flush=True)
 sqrt_grid = lookup["sqrt_grid"]
 log_pass_good = dynamics.good_pass(p["u_sigma"], sqrt_grid, good, cut=sample.SNR_CUT, upper=p["u_upper"])
 t_grid = np.geomspace(*TEMPLATE_GRID)
-log_out, log_pass_out = dynamics.template_tables(p["u"], p["u_sigma"], tmpl["w"], tmpl["pair_density"], t_grid,
+log_out, log_pass_out = dynamics.template_tables(p["u"], p["u_sigma"], tmpl["w"], pair_density, t_grid,
                                                  cut=sample.SNR_CUT, upper=p["u_upper"])
-lf = np.log(tmpl["pair_fraction"] / (1.0 - tmpl["pair_fraction"]))
+lf = np.log(pair_fraction / (1.0 - pair_fraction))
 
 surface = parsec.ParsecMassSurface()
 model = mlr.MonotoneMLR(surface)

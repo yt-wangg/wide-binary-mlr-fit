@@ -1,13 +1,13 @@
 """Forward model of pairs in which a star hosts an unresolved inner companion (Appendix D of the paper).
 
-For every pair of the MLR sample and every replicate:
+For every pair of the Stage-1 sample and every replicate:
   1. each star gets an inner companion with probability f(M) (linear in mass from 0.05 at 0.1 Msun to 0.1125 at
      1 Msun), log10 P/d ~ N(5.03, 2.28) on [0, 8], q uniform on [0.1, 1], e = 0 for P < 10 d and uniform on [0, 0.8]
      otherwise; companions with a_in > s/3 are not drawn;
   2. host and companion masses are solved from the PARSEC relation so that their summed G flux equals the observed
      one (companions below 0.075 Msun are dark); the analysis assumes the mass of a single star at the observed M_G;
   3. the outer orbit has |Delta v| = u~ sqrt(M_true / s) with u~ drawn from p0(u~) and a random direction;
-  4. the photocentre of each host moves by (B - beta) r_rel(t) over 40 epochs in the DR3 window; a linear fit gives
+  4. the photocentre of each host moves by (B - beta) r_rel(t) over 72 epochs in the 5.49 yr DR4 window; a linear fit gives
      the proper-motion bias and the residual rms, from which RUWE ~ sqrt(1 + rms^2 / sigma_AL(G)^2);
   5. systems with an inner pair wider than 1 arcsec, a companion brighter than 10% of the combined G flux, or
      RUWE > 3 are removed.
@@ -22,8 +22,8 @@ import numpy as np
 G_YR = 4.0 * np.pi**2
 AUYR_KMS = 4.740470463533348
 SETTINGS = dict(reps=100, seed=20261102, f_inner_lo=0.05, f_inner_hi=0.1125, logp_mean=5.03, logp_sd=2.28,
-                q_min=0.1, e_max=0.8, stability=3.0, resolve_arcsec=1.0, beta_detect=0.10, max_ruwe=3.0, epochs=40,
-                baseline=1038.0 / 365.25, chunk=20000, template_smooth=1.5, local_neighbours=200)
+                q_min=0.1, e_max=0.8, stability=3.0, resolve_arcsec=1.0, beta_detect=0.10, max_ruwe=3.0, epochs=72,
+                baseline=5.49, chunk=20000, template_smooth=1.5, local_neighbours=200)
 
 
 class ParsecRelation:
@@ -102,7 +102,7 @@ def inner_companions(rng, m_assumed, mg_obs, z, s_au, rel, c):
 
 
 def photocentre(rng, comp, c, d_pc, g_app):
-    """Proper-motion bias [km/s] and RUWE of the photocentre motion over the DR3 window."""
+    """Proper-motion bias [km/s] and RUWE of the photocentre motion over the DR4 window."""
     n = comp["has"].size
     v, ruwe = np.zeros((n, 2)), np.ones(n)
     idx = np.where(comp["has"])[0]
